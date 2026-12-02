@@ -70,6 +70,7 @@ fn main() {
             commands::model::geometry,
             commands::model::ids,
             commands::model::search_crs,
+            commands::model::frequent_crs,
             commands::model::set_crs,
             commands::model::update_project,
             commands::model::pick,

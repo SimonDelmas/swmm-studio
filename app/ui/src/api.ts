@@ -52,6 +52,8 @@ export const api = {
   geometry: async () => decodeGeometry(await buffer("geometry")),
   ids: (kind: ObjKind) => invoke<string[]>("ids", { kind }),
   searchCrs: (query: string) => invoke<CrsEntry[]>("search_crs", { query }),
+  /** The coordinate systems the user gives most often to models, the most used first. */
+  frequentCrs: () => invoke<CrsEntry[]>("frequent_crs"),
   setCrs: (crs: string | null) => invoke<ModelInfo>("set_crs", { crs }),
   updateProject: (basemap?: Basemap, ui?: unknown) => invoke<void>("update_project", { basemap, ui }),
   pick: (x: number, y: number, tol: number) => invoke<ObjRef | null>("pick", { x, y, tol }),

@@ -11,6 +11,11 @@ export function CrsDialog() {
   const [query, setQuery] = useState("");
   const [list, setList] = useState<CrsEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [frequent, setFrequent] = useState<CrsEntry[]>([]);
+
+  useEffect(() => {
+    api.frequentCrs().then(setFrequent).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const q = query.trim();
@@ -21,6 +26,14 @@ export function CrsDialog() {
   if (!model) return null;
   const use = (id: string | null) => applyCrs(id).catch((e) => setError(errorText(e)));
   const close = () => setState({ crsDialog: false });
+  const typed = query.trim();
+  // Without a query: the systems the user gives most often to models (not the current one).
+  const mostUsed = typed ? [] : frequent.filter((c) => c.id !== model.crs?.id);
+  const item = (c: CrsEntry) => (
+    <div key={c.id} className="crs-item" onClick={() => use(c.id)}>
+      <b>{c.id}</b> {c.name} {c.geographic && <span className="muted">(geographic)</span>}
+    </div>
+  );
   return (
     <Modal title="Coordinate system of the model" onClose={close}>
         <p className="muted">
@@ -52,11 +65,9 @@ export function CrsDialog() {
           </button>
         )}
         <div className="crs-list">
-          {list.map((c) => (
-            <div key={c.id} className="crs-item" onClick={() => use(c.id)}>
-              <b>{c.id}</b> {c.name} {c.geographic && <span className="muted">(geographic)</span>}
-            </div>
-          ))}
+          {mostUsed.length > 0 && <div className="crs-heading muted">Most used</div>}
+          {mostUsed.map(item)}
+          {list.map(item)}
           {query.trim().length >= 2 && !query.trim().startsWith("+") && list.length === 0 && (
             <div className="muted">No match.</div>
           )}

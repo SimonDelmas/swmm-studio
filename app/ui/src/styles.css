@@ -854,6 +854,11 @@ table.grid tr.footer-row td {
 .crs-item:hover {
   background: var(--hover);
 }
+.crs-heading {
+  padding: 4px 8px 0;
+  font-size: 11px;
+  text-transform: uppercase;
+}
 
 /* uPlot legend in the theme colours */
 .u-legend {
