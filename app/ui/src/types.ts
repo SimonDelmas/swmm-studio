@@ -218,6 +218,8 @@ export interface ObjectInfo {
   id: string;
   type: string;
   groups: PropertyGroup[];
+  tag: string;
+  description: string;
   addable: Addable[];
   connections: { role: string; object: ObjRef; id: string }[];
   results: VarValue[] | null;
@@ -290,6 +292,8 @@ export type EditRequest =
   | { op: "bulk_expression"; objects: ObjRef[]; statement: string; period: number | null }
   | { op: "add_line"; section: string; key: string[] }
   | { op: "remove_line"; section: string; key: string[] }
+  | { op: "set_tag"; objects: ObjRef[]; value: string }
+  | { op: "set_description"; object: ObjRef; text: string }
   | { op: "rename"; kind: RefKind; old: string; new: string }
   | { op: "add_node"; node_type: NodeType; xy: Pt }
   | { op: "add_link"; link_type: LinkType; from: number; to: number; vertices: Pt[] }

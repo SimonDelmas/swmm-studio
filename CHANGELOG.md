@@ -8,6 +8,11 @@ All notable changes to SWMM Studio are recorded here. The format follows
 
 ### Added
 
+- Description and tag of the objects, as in the EPA SWMM GUI: the properties panel of a node,
+  link, subcatchment or rain gage shows and edits its description (the `;` comment lines just
+  above its line in the `.inp`, `;;` column headers excepted) and its tag (`[TAGS]`, one word).
+  With several objects selected, "Tag" sets or clears the tag of all of them. Deleting an
+  object also deletes its description; renaming a rain gage now renames its tag too.
 - Projection dialog: before anything is typed, it offers the five coordinate systems the user
   gives most often to models (counted in the settings), the last used first among equals.
 - Time series zoom: the wheel zooms around the time under the pointer (Ctrl: finer),

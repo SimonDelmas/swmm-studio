@@ -120,7 +120,13 @@ pub fn delete(tx: &mut Tx, net: &Network, objects: &[ObjRef]) -> EditResult<Dele
     }
     // Bottom-up so that indices stay valid.
     for ((s, l), rs) in by_line.into_iter().rev() {
-        if rs.iter().any(|r| matches!(r.role, Role::Def | Role::Owned)) {
+        if rs.iter().any(|r| r.role == Role::Def) {
+            // The description of the object (comment lines above it) goes with it.
+            let n = crate::meta::description_len(tx.inp().sections()[s].lines(), l);
+            tx.splice(s, l - n, n + 1, Vec::new());
+            continue;
+        }
+        if rs.iter().any(|r| r.role == Role::Owned) {
             tx.remove_line(s, l);
             continue;
         }

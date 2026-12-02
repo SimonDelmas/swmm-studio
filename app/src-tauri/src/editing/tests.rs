@@ -267,3 +267,29 @@ fn snow_packs_and_aquifers() {
     let e = s.edit(EditRequest::DeleteTable { kind: RefKind::Aquifer, name: "Aquifer1".into() }, &[]).unwrap_err();
     assert!(e.contains("S1 [GROUNDWATER]"), "{e}");
 }
+
+#[test]
+fn tag_and_description() {
+    let (_dir, mut s) = open();
+    let j1 = node(&s, "J1");
+    let j2 = node(&s, "J2");
+    let o = s.edit(EditRequest::SetDescription { object: j1, text: "Upstream\nmanhole".into() }, &[j1]).unwrap();
+    assert_eq!(o.info.undo.as_deref(), Some("Describe J1"));
+    let o = s.edit(EditRequest::SetTag { objects: vec![j1, j2], value: "trunk".into() }, &[j1]).unwrap();
+    assert_eq!(o.info.undo.as_deref(), Some("Tag 2 objects"));
+    // Later edits still find the objects below the inserted comment lines.
+    s.edit(
+        EditRequest::SetField { section: "JUNCTIONS".into(), key: vec!["J2".into()], field: 1, value: "90".into() },
+        &[],
+    )
+    .unwrap();
+    let info = s.object(j1, None).unwrap();
+    assert_eq!((info.tag.as_str(), info.description.as_str()), ("trunk", "Upstream\nmanhole"));
+    let info = s.object(node(&s, "J2"), None).unwrap();
+    assert_eq!((info.tag.as_str(), info.description.as_str()), ("trunk", ""));
+    assert!(s.edit(EditRequest::SetTag { objects: vec![j1], value: "a b".into() }, &[]).is_err());
+    while s.history.undo_label().is_some() {
+        s.undo(&[]).unwrap();
+    }
+    assert_eq!(s.inp.to_string_lossy(), TINY);
+}

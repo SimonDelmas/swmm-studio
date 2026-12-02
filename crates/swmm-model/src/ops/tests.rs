@@ -269,3 +269,46 @@ fn geometry_options_title_rdii() {
     while h.undo(&mut inp).is_some() {}
     assert_eq!(inp.to_string_lossy(), SRC);
 }
+
+#[test]
+fn tags_and_descriptions() {
+    let mut inp = InpFile::parse_str(SRC);
+    let mut h = History::default();
+    let net = Network::from_inp(&inp);
+    let j1 = net.find_ref(ObjKind::Node, "J1").unwrap();
+    let j2 = net.find_ref(ObjKind::Node, "J2").unwrap();
+    let c1 = net.find_ref(ObjKind::Link, "C1").unwrap();
+    let rg = net.find_ref(ObjKind::Gage, "RG1").unwrap();
+    // Tags: changed, added, removed.
+    run(&mut inp, &mut h, |tx| set_tag(tx, &net, j1, "trunk")).unwrap();
+    run(&mut inp, &mut h, |tx| set_tag(tx, &net, c1, "new")).unwrap();
+    run(&mut inp, &mut h, |tx| set_tag(tx, &net, rg, "rain")).unwrap();
+    assert!(run(&mut inp, &mut h, |tx| set_tag(tx, &net, j2, "two words")).is_err());
+    assert_eq!(crate::meta::tag(&inp, &net, j1), "trunk");
+    let t = inp.to_string_lossy();
+    assert!(
+        t.contains("[TAGS]\nNode J1 trunk\nLink             C1         new\nGage             RG1        rain\n"),
+        "{t}"
+    );
+    run(&mut inp, &mut h, |tx| set_tag(tx, &net, c1, " ")).unwrap();
+    assert_eq!(crate::meta::tag(&inp, &net, c1), "");
+    // Descriptions: above the definition line, after the column headers.
+    run(&mut inp, &mut h, |tx| set_description(tx, &net, j1, "First\n\nThird\n")).unwrap();
+    assert_eq!(crate::meta::description(&inp, &net, j1), "First\n\nThird");
+    assert!(inp.to_string_lossy().contains(";;Name Elev\n;First\n;\n;Third\nJ1   100.0"));
+    run(&mut inp, &mut h, |tx| set_description(tx, &net, j1, "Only")).unwrap();
+    run(&mut inp, &mut h, |tx| set_description(tx, &net, j2, "Second node")).unwrap();
+    assert_eq!(crate::meta::description(&inp, &net, j1), "Only");
+    assert_eq!(crate::meta::description(&inp, &net, j2), "Second node");
+    run(&mut inp, &mut h, |tx| set_description(tx, &net, j1, "")).unwrap();
+    assert_eq!(crate::meta::description(&inp, &net, j1), "");
+    assert!(inp.to_string_lossy().contains(";;Name Elev\nJ1"));
+    // Deleting an object deletes its description and tag; renaming keeps them.
+    run(&mut inp, &mut h, |tx| rename(tx, RefKind::Gage, "RG1", "RG9")).unwrap();
+    assert!(inp.to_string_lossy().contains("Gage             RG9        rain"));
+    run(&mut inp, &mut h, |tx| delete(tx, &net, &[j2])).unwrap();
+    let t = inp.to_string_lossy();
+    assert!(!t.contains("Second node") && !t.contains("J2"), "{t}");
+    while h.undo(&mut inp).is_some() {}
+    assert_eq!(inp.to_string_lossy(), SRC);
+}

@@ -958,6 +958,12 @@ table.kv.edit select {
   width: 100%;
   min-width: 60px;
 }
+textarea.description {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: inherit;
+}
 input.value {
   font-family: Consolas, "Cascadia Mono", monospace;
   font-size: 12px;
