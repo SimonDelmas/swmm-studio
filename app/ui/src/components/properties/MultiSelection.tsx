@@ -8,6 +8,7 @@ import type { ObjKind, ObjRef } from "../../types";
 import { BulkEditor, KIND_LABEL } from "./BulkEditor";
 import { BulkExpression } from "./BulkExpression";
 import { RdiiAssign } from "./RdiiAssign";
+import { BulkTag } from "./TagDescription";
 
 
 export function MultiSelection({ selection }: { selection: ObjRef[] }) {
@@ -37,6 +38,7 @@ export function MultiSelection({ selection }: { selection: ObjRef[] }) {
       </div>
       <BulkEditor selection={selection} />
       <BulkExpression selection={selection} />
+      <BulkTag selection={selection} />
       {nodes.length > 0 && <RdiiAssign nodes={nodes} />}
       <h4>Objects</h4>
       <div className="id-list">

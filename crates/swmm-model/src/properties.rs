@@ -210,35 +210,6 @@ pub fn properties(inp: &InpFile, net: &Network, r: ObjRef) -> Vec<PropertyGroup>
             });
         }
     }
-    let tag_type = match r.kind {
-        ObjKind::Node => "Node",
-        ObjKind::Link => "Link",
-        ObjKind::Subcatchment => "Subcatch",
-        ObjKind::Gage => "",
-    };
-    if let Some(l) = inp.rows(&SectionKind::Tags).find(|l| {
-        l.token(0).is_some_and(|t| t.eq_ignore_ascii_case(tag_type))
-            && l.token(1).is_some_and(|t| t.eq_ignore_ascii_case(&id))
-    }) {
-        out.push(PropertyGroup {
-            title: "TAGS".into(),
-            section: "TAGS".into(),
-            key: l.tokens().take(2).map(str::to_string).collect(),
-            fields: vec![Field {
-                name: "Tag".into(),
-                value: l.token(2).unwrap_or("").to_string(),
-                key: Some("tag".into()),
-                ty: FieldType::Text,
-                unit: String::new(),
-                default: String::new(),
-                required: true,
-                present: true,
-            }],
-            comment: None,
-            editable: false,
-            removable: true,
-        });
-    }
     out
 }
 

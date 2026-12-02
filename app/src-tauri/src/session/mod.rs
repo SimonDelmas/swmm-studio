@@ -101,6 +101,10 @@ pub struct ObjectInfo {
     #[serde(rename = "type")]
     pub type_name: String,
     pub groups: Vec<PropertyGroup>,
+    /// Tag of the object (`[TAGS]`), empty when none.
+    pub tag: String,
+    /// Description (comment lines above its definition), one line of text per comment line.
+    pub description: String,
     /// Optional lines the object could have (inflows, RDII…).
     pub addable: Vec<swmm_model::Addable>,
     pub connections: Vec<Connection>,
@@ -495,6 +499,8 @@ impl Session {
             id: net.id(r).to_string(),
             type_name,
             groups: swmm_model::properties(&self.inp, net, r),
+            tag: swmm_model::meta::tag(&self.inp, net, r),
+            description: swmm_model::meta::description(&self.inp, net, r),
             addable: swmm_model::addable(&self.inp, net, r),
             connections,
             results,

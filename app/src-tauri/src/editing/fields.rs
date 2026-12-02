@@ -72,6 +72,28 @@ impl Session {
         Ok(self.history.edit(&mut self.inp, label, |tx| ops::remove_line(tx, &kind, key))?.into())
     }
 
+    pub(super) fn set_tag(&mut self, objects: &[ObjRef], value: &str) -> Res<Effect> {
+        let refs: Vec<ObjRef> = objects.iter().copied().filter(|o| (o.index as usize) < self.net.len(o.kind)).collect();
+        let label = match refs.as_slice() {
+            [one] => format!("Tag {}", self.net.id(*one)),
+            _ => format!("Tag {} objects", refs.len()),
+        };
+        let net = &self.net;
+        let a = self
+            .history
+            .edit(&mut self.inp, label, |tx| refs.iter().try_for_each(|r| ops::set_tag(tx, net, *r, value)))?;
+        Ok(a.into())
+    }
+
+    pub(super) fn set_description(&mut self, object: ObjRef, text: &str) -> Res<Effect> {
+        if object.index as usize >= self.net.len(object.kind) {
+            return Err("no such object".into());
+        }
+        let label = format!("Describe {}", self.net.id(object));
+        let net = &self.net;
+        Ok(self.history.edit(&mut self.inp, label, |tx| ops::set_description(tx, net, object, text))?.into())
+    }
+
     /// Renames an object with every reference to it; it stays selected.
     pub(super) fn rename(&mut self, kind: RefKind, old: &str, new: &str, keep: &Named) -> Res<Effect> {
         let label = format!("Rename {old} to {new}");

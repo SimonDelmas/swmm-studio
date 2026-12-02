@@ -179,6 +179,7 @@ fn sites(kind: RefKind) -> Vec<Site> {
             site(S::Raingages, Def, t0),
             site(S::Subcatchments, Ref, t1),
             site(S::Symbols, Owned, t0),
+            site(S::Tags, Owned, |l| if up(l, 0) == "GAGE" { vec![1] } else { vec![] }),
             site(S::Hydrographs, Ref, |l| if l.len() == 2 { vec![1] } else { vec![] }),
             site(S::Controls, Rule, |l| rule_tokens(l, &["GAGE"])),
         ],

@@ -40,6 +40,16 @@ pub enum EditRequest {
         section: String,
         key: Vec<String>,
     },
+    /// Sets the tag of objects (`[TAGS]`); an empty tag removes it.
+    SetTag {
+        objects: Vec<ObjRef>,
+        value: String,
+    },
+    /// Sets the description of an object (comment lines above its definition).
+    SetDescription {
+        object: ObjRef,
+        text: String,
+    },
     Rename {
         kind: RefKind,
         old: String,

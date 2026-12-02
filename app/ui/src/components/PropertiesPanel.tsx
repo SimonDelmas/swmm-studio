@@ -10,6 +10,7 @@ import type { ElementKind, ObjectInfo, RefKind } from "../types";
 import { addToPlot } from "../plot/series";
 import { startSeriesDrag } from "../dragSeries";
 import { GroupEditor } from "./properties/GroupEditor";
+import { TagDescription } from "./properties/TagDescription";
 import { MultiSelection } from "./properties/MultiSelection";
 import { LISTED, NameList } from "./properties/ValueInput";
 import { latest } from "../latest";
@@ -139,6 +140,7 @@ export function PropertiesPanel() {
         {Array.from(refKinds).map((k) => (
           <NameList key={k} id={`names-${k}`} kind={k} />
         ))}
+        <TagDescription info={info} />
         {info.groups.map((g, i) => (
           <GroupEditor key={`${g.section}:${g.key.join(" ")}:${i}`} g={g} info={info} />
         ))}

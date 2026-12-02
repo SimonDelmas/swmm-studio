@@ -20,6 +20,7 @@ pub mod controls;
 pub mod edit;
 pub mod expr;
 pub mod grid;
+pub mod meta;
 pub mod ops;
 mod properties;
 mod refresh;

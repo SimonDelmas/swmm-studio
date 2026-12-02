@@ -291,6 +291,8 @@ impl Session {
             }
             EditRequest::AddLine { section: s, key } => self.add_line(&s, &key),
             EditRequest::RemoveLine { section: s, key } => self.remove_line(&s, &key),
+            EditRequest::SetTag { objects, value } => self.set_tag(&objects, &value),
+            EditRequest::SetDescription { object, text } => self.set_description(object, &text),
             EditRequest::Rename { kind, old, new } => self.rename(kind, &old, new.trim(), &keep),
             EditRequest::AddNode { node_type, xy } => self.add_node(node_type, xy),
             EditRequest::AddLink { link_type, from, to, vertices } => self.add_link(link_type, from, to, &vertices),
