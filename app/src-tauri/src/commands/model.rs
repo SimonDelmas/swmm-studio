@@ -9,7 +9,7 @@ use tauri::ipc::Response;
 use tauri::{AppHandle, State};
 
 use super::cache::start_cache_job;
-use super::recent::remember;
+use super::recent::{remember, update_settings};
 use super::{floats, obj_kind, AppState};
 use crate::editing::create_model;
 use crate::project::Basemap;
@@ -62,12 +62,32 @@ pub fn search_crs(query: String) -> Vec<CrsEntry> {
         .collect()
 }
 
+/// Sets the coordinate system of the model; one more use of it is counted for the user.
 #[tauri::command(async)]
 pub fn set_crs(state: State<'_, AppState>, crs: Option<String>) -> Res<ModelInfo> {
-    state.write(|s| {
+    let info = state.write(|s| {
         s.set_crs(crs.as_deref())?;
         Ok(s.info())
-    })
+    })?;
+    if let Some(c) = &info.crs {
+        update_settings(|s| s.use_crs(&c.id));
+    }
+    Ok(info)
+}
+
+/// Number of coordinate systems offered from the user's most used ones.
+const FREQUENT_CRS: usize = 5;
+
+/// The coordinate systems the user gives most often to models, the most used first.
+#[tauri::command(async)]
+pub fn frequent_crs() -> Vec<CrsEntry> {
+    let (settings, _) = swmm_engine::Settings::load_or_default();
+    settings
+        .frequent_crs(FREQUENT_CRS)
+        .into_iter()
+        .filter_map(|id| swmm_geo::crs::Crs::parse(id).ok())
+        .map(|c| CrsEntry { geographic: c.is_geographic(), id: c.id, name: c.name })
+        .collect()
 }
 
 #[tauri::command(async)]

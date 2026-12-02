@@ -8,6 +8,8 @@ All notable changes to SWMM Studio are recorded here. The format follows
 
 ### Added
 
+- Projection dialog: before anything is typed, it offers the five coordinate systems the user
+  gives most often to models (counted in the settings), the last used first among equals.
 - Time series zoom: the wheel zooms around the time under the pointer (Ctrl: finer),
   Shift+wheel, Shift+drag or a right / middle drag pans, and the toolbar of the view has the
   previous / next zoom (also the mouse back / forward buttons), zoom in / out, the whole run

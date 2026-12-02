@@ -20,7 +20,7 @@ pub struct RecentFile {
 
 /// Changes the settings with `f` and saves them; not when the file cannot be read (it
 /// would be written over).
-fn update_settings(f: impl FnOnce(&mut Settings)) {
+pub(crate) fn update_settings(f: impl FnOnce(&mut Settings)) {
     let (mut settings, error) = Settings::load_or_default();
     if error.is_some() {
         return;

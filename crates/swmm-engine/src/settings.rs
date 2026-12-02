@@ -18,6 +18,14 @@ pub struct EngineConfig {
     pub version: Option<String>,
 }
 
+/// A coordinate system the user gave to a model, and how many times.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CrsUsage {
+    /// `EPSG:2154` or a PROJ string.
+    pub id: String,
+    pub count: u32,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Settings {
     #[serde(default)]
@@ -27,6 +35,10 @@ pub struct Settings {
     /// Models opened or saved last, newest first (at most [`MAX_RECENT`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub recent_files: Vec<PathBuf>,
+    /// Coordinate systems given to models, the last used first, with how many times each
+    /// was (at most [`MAX_CRS_USAGE`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crs_usage: Vec<CrsUsage>,
     /// Keys written by other parts of the application, preserved as-is.
     #[serde(flatten)]
     pub other: BTreeMap<String, serde_json::Value>,
@@ -124,7 +136,32 @@ impl Settings {
         self.recent_files.retain(|p| !same_file(p, path));
         before != self.recent_files.len()
     }
+
+    /// Counts one more use of a coordinate system; it becomes the last used. The least
+    /// used are dropped past [`MAX_CRS_USAGE`].
+    pub fn use_crs(&mut self, id: &str) {
+        let count = match self.crs_usage.iter().position(|u| u.id == id) {
+            Some(i) => self.crs_usage.remove(i).count.saturating_add(1),
+            None => 1,
+        };
+        self.crs_usage.insert(0, CrsUsage { id: id.to_string(), count });
+        // The least used goes, the oldest among them; never the one just used.
+        while self.crs_usage.len() > MAX_CRS_USAGE {
+            let least = (1..self.crs_usage.len()).rev().min_by_key(|&i| self.crs_usage[i].count).unwrap_or(1);
+            self.crs_usage.remove(least);
+        }
+    }
+
+    /// The `n` coordinate systems used most often, the last used first among equals.
+    pub fn frequent_crs(&self, n: usize) -> Vec<&str> {
+        let mut usage: Vec<&CrsUsage> = self.crs_usage.iter().collect();
+        usage.sort_by_key(|u| std::cmp::Reverse(u.count));
+        usage.into_iter().take(n).map(|u| u.id.as_str()).collect()
+    }
 }
+
+/// Number of coordinate systems whose uses are counted.
+pub const MAX_CRS_USAGE: usize = 30;
 
 /// Number of models kept in the recent files.
 pub const MAX_RECENT: usize = 10;
@@ -193,5 +230,31 @@ mod tests {
         assert!(!json.contains("recent_files"));
         let back: Settings = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
         assert_eq!(back, s);
+    }
+
+    #[test]
+    fn crs_usage() {
+        let mut s = Settings::default();
+        assert!(s.frequent_crs(5).is_empty());
+        for id in ["EPSG:2154", "EPSG:3944", "EPSG:2154", "EPSG:4326", "EPSG:3944", "EPSG:2154"] {
+            s.use_crs(id);
+        }
+        assert_eq!(s.frequent_crs(5), ["EPSG:2154", "EPSG:3944", "EPSG:4326"]);
+        assert_eq!(s.frequent_crs(1), ["EPSG:2154"]);
+        // Among equals, the last used first.
+        s.use_crs("EPSG:4326");
+        s.use_crs("EPSG:4326");
+        assert_eq!(s.frequent_crs(5), ["EPSG:4326", "EPSG:2154", "EPSG:3944"]);
+        // Past the limit, the least used go, the oldest first.
+        for i in 0..MAX_CRS_USAGE {
+            s.use_crs(&format!("EPSG:{}", 32600 + i));
+        }
+        assert_eq!(s.crs_usage.len(), MAX_CRS_USAGE);
+        assert!(s.crs_usage.iter().any(|u| u.id == "EPSG:2154"));
+        assert!(!s.crs_usage.iter().any(|u| u.id == "EPSG:32600"));
+        assert_eq!(s.crs_usage[0].id, format!("EPSG:{}", 32600 + MAX_CRS_USAGE - 1));
+        let back: Settings = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        assert_eq!(back, s);
+        assert!(!serde_json::to_string(&Settings::default()).unwrap().contains("crs_usage"));
     }
 }
