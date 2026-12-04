@@ -3,7 +3,7 @@
 import type { Geometry } from "../types";
 
 /** Centroid of each subcatchment outline (NaN without one). */
-function subCentroids(g: Geometry): Float64Array {
+export function subCentroids(g: Geometry): Float64Array {
   const n = g.subStarts.length - 1;
   const out = new Float64Array(2 * n).fill(NaN);
   const p = g.subPts;

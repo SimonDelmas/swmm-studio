@@ -8,6 +8,13 @@ All notable changes to SWMM Studio are recorded here. The format follows
 
 ### Added
 
+- Map labels chosen per object type: in the Style tab, the Labels section unfolds
+  ("▸ properties", folded by default) a table per layer (nodes, links, subcatchments) with a row per type (junction, outfall, conduit, pump…)
+  and a column per property: the name and the input attributes (invert, max depth, rim
+  elevation; length, roughness, geom1, slope; area, % impervious, width, slope). Each object
+  shows the properties ticked for its type, one per line, e.g. the names of the conduits and
+  the inverts of the junctions. Subcatchments can now be labelled too (at their centroid).
+  The choice is saved in the project; by default nodes and links show their names, as before.
 - Description and tag of the objects, as in the EPA SWMM GUI: the properties panel of a node,
   link, subcatchment or rain gage shows and edits its description (the `;` comment lines just
   above its line in the `.inp`, `;;` column headers excepted) and its tag (`[TAGS]`, one word).

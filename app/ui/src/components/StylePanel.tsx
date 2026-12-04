@@ -2,7 +2,9 @@ import { NumberInput } from "./CommitInput";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { RAMPS } from "../classify";
-import { applyStyle, setStyle } from "../actions/style";
+import { applyStyle, labelChoices, setLabelField, setStyle } from "../actions/style";
+import { LINK_TYPE_NAMES, NODE_TYPE_NAMES } from "../map/colors";
+import { LinkButton } from "./LinkButton";
 import { setState, useStore } from "../store";
 import { makeStat, STATS, type LayerStyle, type StyledKind } from "../uiTypes";
 import { BasemapSection } from "./style/BasemapSection";
@@ -221,16 +223,98 @@ function defaultRamp(kind: StyledKind) {
   return kind === "subcatchment" ? "greens" : "blue-red";
 }
 
+/** Column titles of the label choices (the full name is the tooltip). */
+const SHORT: Record<string, string> = {
+  name: "Name",
+  invert_elevation: "Invert",
+  max_depth: "Depth",
+  rim_elevation: "Rim",
+  length: "Length",
+  roughness: "Rough.",
+  geom1: "Geom1",
+  slope: "Slope",
+  area: "Area",
+  imperviousness: "% imp.",
+  width: "Width",
+};
+const fullName = (f: string) => (f === "name" ? "Name" : f.replace(/_/g, " "));
+const TYPE_NAMES: Record<StyledKind, string[]> = { node: NODE_TYPE_NAMES, link: LINK_TYPE_NAMES, subcatchment: ["Subcatchment"] };
+
+/** What the labels of each object type show: a checkbox per type and property. */
+function LabelTable({ kind }: { kind: StyledKind }) {
+  const fields = useStore((s) => s.labelFields[kind]);
+  const choices = labelChoices(useStore((s) => s.model?.attributes[kind]));
+  return (
+    <table className="label-table">
+      <thead>
+        <tr>
+          <th>{TITLES[kind]}</th>
+          {choices.map((f) => (
+            <th key={f} title={fullName(f)}>
+              {SHORT[f] ?? fullName(f)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {TYPE_NAMES[kind].map((n, t) => (
+          <tr key={n}>
+            <td>{n}</td>
+            {choices.map((f) => (
+              <td key={f}>
+                <input
+                  type="checkbox"
+                  title={`${n}: ${fullName(f)}`}
+                  checked={fields[t]?.includes(f) ?? false}
+                  onChange={(e) => setLabelField(kind, t, f, e.target.checked)}
+                />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The choice of what the labels show is unfolded (kept while the tab is closed and opened again). */
+let labelChoiceOpen = false;
+
+function LabelSection() {
+  const labels = useStore((s) => s.labels);
+  const [open, setOpenState] = useState(labelChoiceOpen);
+  const setOpen = (o: boolean) => setOpenState((labelChoiceOpen = o));
+  return (
+    <div className="style-section label-section">
+      <div className="style-head">
+        <label title="Show or hide the labels (T); they are drawn when few enough objects are in view">
+          <input type="checkbox" checked={labels} onChange={(e) => setState({ labels: e.target.checked })} /> <b>Labels</b>
+        </label>
+        <LinkButton
+          className="label-choice-toggle"
+          title={open ? "Hide the choice of what the labels show" : "Choose what the labels show, per object type"}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "▾" : "▸"} properties
+        </LinkButton>
+      </div>
+      {open && (
+        <>
+          <LabelTable kind="node" />
+          <LabelTable kind="link" />
+          <LabelTable kind="subcatchment" />
+        </>
+      )}
+    </div>
+  );
+}
+
 export function StylePanel() {
   const model = useStore((s) => s.model);
-  const labels = useStore((s) => s.labels);
   if (!model) return <div className="panel-empty">Open a model first.</div>;
   return (
     <div className="style-panel">
-      <label>
-        <input type="checkbox" checked={labels} onChange={(e) => setState({ labels: e.target.checked })} /> Labels (when
-        zoomed in)
-      </label>
+      <LabelSection />
       <LayerSection kind="node" />
       <LayerSection kind="link" />
       <LayerSection kind="subcatchment" />

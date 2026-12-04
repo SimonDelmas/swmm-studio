@@ -2,9 +2,10 @@
 
 import type { CoordinateSystem, Layer } from "@deck.gl/core";
 import { PathLayer, ScatterplotLayer, SolidPolygonLayer, TextLayer } from "@deck.gl/layers";
-import type { LayerStyle } from "../uiTypes";
+import type { LabelFields, LayerStyle, StyledKind } from "../uiTypes";
 import type { ProfileDto } from "../analysisTypes";
 import type { Geometry, ObjKind, ObjRef } from "../types";
+import type { LabelValues } from "./useLabelValues";
 import type { Upstream } from "./upstream";
 import type { Extent, Pt } from "./viewers";
 
@@ -184,39 +185,73 @@ export function profileLayers(
   ];
 }
 
-/** Labels of the nodes and links in view, when few enough (null: too many, or names not loaded). */
+/** A value in a label: elevations to the millimetre, small values (slopes) to three significant digits. */
+export function formatLabelValue(v: number): string {
+  if (!Number.isFinite(v)) return "";
+  const a = Math.abs(v);
+  if (a !== 0 && (a >= 1e7 || a < 1e-4)) return v.toExponential(2);
+  return String(Number(a >= 1 ? v.toFixed(3) : v.toPrecision(3)));
+}
+
+/**
+ * Labels of the objects in view, one line per property chosen for their type in `fields`
+ * (null: too many objects in view, or names or values not loaded yet). `centroids`: of the
+ * subcatchments, where their labels go.
+ */
 export function labelLayer(
   g: Geometry,
+  fields: LabelFields,
   ids: Partial<Record<ObjKind, string[]>>,
+  values: LabelValues,
+  centroids: Float64Array | null,
   [x0, y0, x1, y1]: Extent,
   coordSystem: CoordinateSystem,
-  styles: Record<"node" | "link", LayerStyle>,
+  styles: Record<StyledKind, LayerStyle>,
 ): Layer | null {
-  if (!ids.node) return null;
+  const shown = (kind: StyledKind) => styles[kind].visible && fields[kind].some((f) => f.length > 0);
+  for (const kind of ["node", "link", "subcatchment"] as StyledKind[]) {
+    if (!shown(kind)) continue;
+    for (const f of fields[kind].flat()) if (f === "name" ? !ids[kind] : !values[`${kind}:${f}`]) return null;
+  }
   const inView = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
   const items: { p: Pt; t: string }[] = [];
-  const push = (x: number, y: number, t: string | undefined) => {
-    if (t !== undefined && Number.isFinite(x) && inView(x, y)) items.push({ p: [x, y], t });
+  /** Adds the label of object `i` of a layer (of type `type`) at `(x, y)` if it is in view and has something to show. */
+  const push = (kind: StyledKind, type: number, i: number, x: number, y: number) => {
+    if (!Number.isFinite(x) || !inView(x, y)) return;
+    const lines: string[] = [];
+    for (const f of fields[kind][type] ?? []) {
+      const t = f === "name" ? ids[kind]?.[i] : formatLabelValue(values[`${kind}:${f}`][i]);
+      if (t) lines.push(t);
+    }
+    if (lines.length > 0) items.push({ p: [x, y], t: lines.join("\n") });
   };
-  const nNodes = g.nodeTypes.length;
-  const nodeHidden = styles.node.hiddenTypes;
-  const linkHidden = styles.link.hiddenTypes;
-  for (let i = 0; styles.node.visible && i < nNodes && items.length <= MAX_LABELS; i++) {
-    if (!nodeHidden.includes(g.nodeTypes[i])) push(g.nodes[2 * i], g.nodes[2 * i + 1], ids.node[i]);
+  if (shown("node")) {
+    const hidden = styles.node.hiddenTypes;
+    for (let i = 0; i < g.nodeTypes.length && items.length <= MAX_LABELS; i++) {
+      const t = g.nodeTypes[i];
+      if (!hidden.includes(t) && fields.node[t]?.length) push("node", t, i, g.nodes[2 * i], g.nodes[2 * i + 1]);
+    }
   }
-  if (ids.link && styles.link.visible) {
+  if (shown("link")) {
+    const hidden = styles.link.hiddenTypes;
     for (let i = 0; i + 1 < g.linkStarts.length && items.length <= MAX_LABELS; i++) {
-      if (linkHidden.includes(g.linkTypes[i])) continue;
+      const t = g.linkTypes[i];
+      if (hidden.includes(t) || !fields.link[t]?.length) continue;
       const a = g.linkStarts[i];
       const b = g.linkStarts[i + 1];
       if (b - a < 2) continue;
       const m = a + Math.floor((b - a - 1) / 2);
       const x = (g.linkPts[2 * m] + g.linkPts[2 * m + 2]) / 2;
       const y = (g.linkPts[2 * m + 1] + g.linkPts[2 * m + 3]) / 2;
-      push(x, y, ids.link[i]);
+      push("link", t, i, x, y);
     }
   }
-  if (items.length > MAX_LABELS) return null;
+  if (shown("subcatchment") && centroids) {
+    for (let i = 0; 2 * i < centroids.length && items.length <= MAX_LABELS; i++) {
+      push("subcatchment", 0, i, centroids[2 * i], centroids[2 * i + 1]);
+    }
+  }
+  if (items.length > MAX_LABELS || items.length === 0) return null;
   return new TextLayer<{ p: Pt; t: string }>({
     id: "labels",
     coordinateSystem: coordSystem,
@@ -225,7 +260,9 @@ export function labelLayer(
     getText: (d) => d.t,
     getSize: 12,
     getColor: [20, 20, 20, 255],
-    getPixelOffset: [0, -13],
+    // Above the object, however many lines.
+    getAlignmentBaseline: "bottom",
+    getPixelOffset: [0, -6],
     fontFamily: "Segoe UI, system-ui, sans-serif",
     background: true,
     getBackgroundColor: [255, 255, 255, 190],
