@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import type { Issue, ProfileDto, RunDto } from "./analysisTypes";
 import type { DeletePlan, FileChange, Geometry, ModelInfo, ObjKind, ObjRef, TableKind } from "./types";
-import { defaultStyle, styleUsable, type BottomTab, type CompareView, type Dialog, type LayerStyle, type PlotView, type ProfileView, type ReportTabView, type RunState, type SimView, type StyledKind, type Tool, type XYView } from "./uiTypes";
+import { defaultLabelFields, defaultStyle, labelFieldsFrom, styleUsable, type BottomTab, type CompareView, type Dialog, type LabelFields, type LayerStyle, type PlotView, type ProfileView, type ReportTabView, type RunState, type SimView, type StyledKind, type Tool, type XYView } from "./uiTypes";
 
 export interface State {
   model: ModelInfo | null;
@@ -19,6 +19,8 @@ export interface State {
   tool: Tool;
   styles: Record<StyledKind, LayerStyle>;
   labels: boolean;
+  /** What the labels show, per layer and object type. */
+  labelFields: LabelFields;
   /** Time series tabs of the bottom panel. */
   plotViews: PlotView[];
   /** Id of the open (or last opened) plot view. */
@@ -109,6 +111,7 @@ const initial: State = {
   tool: "select",
   styles: { node: defaultStyle("node"), link: defaultStyle("link"), subcatchment: defaultStyle("subcatchment") },
   labels: false,
+  labelFields: defaultLabelFields(),
   ...noViews(),
   bottomMax: false,
   timeline: false,
@@ -154,7 +157,7 @@ export function setState(patch: Partial<State> | ((s: State) => Partial<State>))
 
 /** Shows a model just opened or created; `geometry` is null when its map could not be read. */
 export function resetForModel(model: ModelInfo, geometry: Geometry | null) {
-  const ui = (model.project.ui ?? {}) as { styles?: Partial<Record<StyledKind, LayerStyle>>; labels?: boolean };
+  const ui = (model.project.ui ?? {}) as { styles?: Partial<Record<StyledKind, LayerStyle>>; labels?: boolean; labelFields?: unknown };
   const styles = { ...initial.styles };
   for (const k of ["node", "link", "subcatchment"] as StyledKind[]) {
     const saved = ui.styles?.[k];
@@ -173,6 +176,7 @@ export function resetForModel(model: ModelInfo, geometry: Geometry | null) {
     playing: false,
     styles,
     labels: ui.labels ?? false,
+    labelFields: labelFieldsFrom(ui.labelFields),
     ...noViews(),
     profileNodes: [],
     profile: null,

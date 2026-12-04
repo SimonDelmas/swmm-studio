@@ -645,6 +645,41 @@ table.kv th {
   justify-content: space-between;
   margin-bottom: 6px;
 }
+.style-section.label-section:first-child {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+.label-table {
+  border-collapse: collapse;
+  margin: 4px 0 8px;
+  font-size: 12px;
+}
+.label-table th {
+  font-weight: normal;
+  color: var(--muted);
+  padding: 0 4px;
+  text-align: center;
+  white-space: nowrap;
+}
+.label-table th:first-child {
+  font-weight: 600;
+  color: inherit;
+  text-align: left;
+  padding-left: 0;
+}
+.label-table td {
+  padding: 0 4px;
+  text-align: center;
+}
+.label-table td:first-child {
+  text-align: left;
+  padding-left: 0;
+  white-space: nowrap;
+}
+.label-table input {
+  margin: 1px 0;
+}
 .style-grid {
   display: flex;
   flex-wrap: wrap;

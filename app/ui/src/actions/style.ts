@@ -1,4 +1,4 @@
-// Map styles: the values a layer is coloured by and its class limits.
+// Map styles: the values a layer is coloured by and its class limits; what the labels show.
 
 import { api, errorText } from "../api";
 import { computeBreaks } from "../classify";
@@ -93,4 +93,21 @@ export async function applyStyle(kind: StyledKind, patch: Partial<LayerStyle>) {
   } catch (e) {
     if (seq === styleSeq[kind]) notify(errorText(e), true);
   }
+}
+
+/** Properties a label can show for a layer, in the order they are drawn: the name, then the input attributes. */
+export function labelChoices(attributes: string[] | undefined): string[] {
+  return ["name", ...(attributes ?? [])];
+}
+
+/** Shows or hides a property in the labels of one object type (`type`: index into the type names). */
+export function setLabelField(kind: StyledKind, type: number, field: string, on: boolean) {
+  setState((s) => {
+    const fields = s.labelFields[kind].map((f) => [...f]);
+    const rest = (fields[type] ?? []).filter((f) => f !== field);
+    const order = labelChoices(s.model?.attributes[kind]);
+    const rank = (f: string) => (order.includes(f) ? order.indexOf(f) : order.length);
+    fields[type] = (on ? [...rest, field] : rest).sort((a, b) => rank(a) - rank(b));
+    return { labelFields: { ...s.labelFields, [kind]: fields } };
+  });
 }

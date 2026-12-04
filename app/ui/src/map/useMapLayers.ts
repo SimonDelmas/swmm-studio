@@ -5,13 +5,14 @@ import { useEffect, useMemo, useRef } from "react";
 import { COORDINATE_SYSTEM, type Layer } from "@deck.gl/core";
 import { ensureIds } from "../actions/ids";
 import { useStore } from "../store";
-import { defaultStyle, type LayerStyle } from "../uiTypes";
+import { defaultStyle, type LayerStyle, type StyledKind } from "../uiTypes";
 import { arrowGeometry, flowArrowLayers, flowVariable } from "./arrows";
 import { styleObjects } from "./colors";
 import { baseLayers, staticGeometry } from "./layers";
-import { outletSegments } from "./outlets";
+import { outletSegments, subCentroids } from "./outlets";
 import { labelLayer, profileLayers, selectionLayers, upstreamLayers } from "./overlayLayers";
 import { useUpstream } from "./upstream";
+import { useLabelValues } from "./useLabelValues";
 import { useLayerValues } from "./useLayerValues";
 import type { Viewer } from "./viewers";
 
@@ -30,6 +31,7 @@ export function useMapLayers(viewer: React.RefObject<Viewer | null>, modelKey: s
   const period = useStore((s) => s.period);
   const selection = useStore((s) => s.selection);
   const labels = useStore((s) => s.labels);
+  const labelFields = useStore((s) => s.labelFields);
   const ids = useStore((s) => s.ids);
   const profile = useStore((s) => s.profile);
   const profileStart = useStore((s) => s.profileStart);
@@ -51,10 +53,16 @@ export function useMapLayers(viewer: React.RefObject<Viewer | null>, modelKey: s
   );
   const flows = useLayerValues("link", flowStyle, period, resultsKey, valuesKey);
 
-  // Labels need the IDs, also when an edit dropped them (they are then asked again).
+  // Labels showing names need the IDs, also when an edit dropped them (they are then asked again).
+  const namedKinds = (["node", "link", "subcatchment"] as StyledKind[]).filter((k) => labelFields[k].some((f) => f.includes("name")));
   useEffect(() => {
-    if (labels && model) ensureIds(["node", "link"]).catch(() => {});
-  }, [labels, modelKey, ids]);
+    if (labels && model && namedKinds.length > 0) ensureIds(namedKinds).catch(() => {});
+  }, [labels, modelKey, ids, namedKinds.join()]);
+  const labelValues = useLabelValues(labels ? labelFields : null, valuesKey);
+  const centroids = useMemo(
+    () => (g && labels && labelFields.subcatchment.some((f) => f.length > 0) ? subCentroids(g) : null),
+    [g, labels, labelFields.subcatchment],
+  );
 
   const coordSystem = g?.space === "lonlat" ? COORDINATE_SYSTEM.LNGLAT : COORDINATE_SYSTEM.CARTESIAN;
 
@@ -105,8 +113,25 @@ export function useMapLayers(viewer: React.RefObject<Viewer | null>, modelKey: s
   );
   // Labels of the objects in view (viewTick: recomputed when the view moves).
   const labelled = useMemo(
-    () => (labels && g && viewer.current ? labelLayer(g, ids, viewer.current.extent(), coordSystem, styles) : null),
-    [labels, g, ids, viewTick, coordSystem, styles.node.visible, styles.link.visible, styles.node.hiddenTypes, styles.link.hiddenTypes],
+    () =>
+      labels && g && viewer.current
+        ? labelLayer(g, labelFields, ids, labelValues, centroids, viewer.current.extent(), coordSystem, styles)
+        : null,
+    [
+      labels,
+      labelFields,
+      labelValues,
+      centroids,
+      g,
+      ids,
+      viewTick,
+      coordSystem,
+      styles.node.visible,
+      styles.link.visible,
+      styles.subcatchment.visible,
+      styles.node.hiddenTypes,
+      styles.link.hiddenTypes,
+    ],
   );
 
   // Time from a period change to the map drawn with it (see `mapPerf`).

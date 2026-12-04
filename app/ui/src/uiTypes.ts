@@ -73,6 +73,36 @@ export const defaultStyle = (kind: StyledKind): LayerStyle => ({
   hiddenTypes: [],
 });
 
+/**
+ * What the map labels show: per layer and object type (index into the type names; one entry
+ * for subcatchments), the properties drawn, one per line: `name` or an input attribute.
+ */
+export type LabelFields = Record<StyledKind, string[][]>;
+
+/** Number of object types of each layer (as `NODE_TYPE_NAMES` and `LINK_TYPE_NAMES`). */
+export const TYPE_COUNTS: Record<StyledKind, number> = { node: 4, link: 5, subcatchment: 1 };
+
+/** The names of the nodes and links, as before labels could be chosen. */
+export const defaultLabelFields = (): LabelFields => ({
+  node: Array.from({ length: TYPE_COUNTS.node }, () => ["name"]),
+  link: Array.from({ length: TYPE_COUNTS.link }, () => ["name"]),
+  subcatchment: [[]],
+});
+
+/** Label fields read from a project file (anything malformed: the default). */
+export function labelFieldsFrom(saved: unknown): LabelFields {
+  const out = defaultLabelFields();
+  if (!saved || typeof saved !== "object") return out;
+  for (const k of Object.keys(TYPE_COUNTS) as StyledKind[]) {
+    const v = (saved as Record<string, unknown>)[k];
+    if (!Array.isArray(v)) continue;
+    out[k] = Array.from({ length: TYPE_COUNTS[k] }, (_, t) =>
+      Array.isArray(v[t]) ? (v[t] as unknown[]).filter((f): f is string => typeof f === "string") : [],
+    );
+  }
+  return out;
+}
+
 /** A style still applies to the model's results (a result variable needs results). */
 export function styleUsable(s: LayerStyle, kind: StyledKind, model: ModelInfo): boolean {
   if (s.source === "type" || s.source === "attribute") return true;
